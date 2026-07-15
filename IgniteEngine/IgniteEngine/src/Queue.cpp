@@ -276,7 +276,7 @@ const void Queue::submit(
 
 	if (vk_result != VK_SUCCESS) {
 		std::cerr << "Queue submit failed: " << vk_result << std::endl;
-		throw std::runtime_error("Error: failed submitting queue!");
+		// throw std::runtime_error("Error: failed submitting queue!");
 	}
 }
 
@@ -292,7 +292,7 @@ const void Queue::wait() {
 	
 	if (vk_result != VK_SUCCESS) {
 		std::string res = string_VkResult(vk_result);
-		throw std::runtime_error("Queue::submitSync: Error while waiting for the fence to finish. vkWaitForFences error: " + res + " (" + std::to_string(vk_result) + ").");
+		// throw std::runtime_error("Queue::submitSync: Error while waiting for the fence to finish. vkWaitForFences error: " + res + " (" + std::to_string(vk_result) + ").");
 	}
 
 	vkResetFences(
