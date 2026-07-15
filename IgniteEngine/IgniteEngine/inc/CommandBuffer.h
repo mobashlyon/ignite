@@ -341,7 +341,11 @@ void CommandBuffer::copy(Buffer<U1>& src, Buffer<U2>& dst, int32_t src_offset, i
 
 template<IGEBufferUsage U1, IGEBufferUsage U2>
 void CommandBuffer::copy(Buffer<U1>& src, Buffer<U2>& dst) {
-	copy(src, dst, 0, 0, src.getSize());
+	int32_t size = std::min(src.getSize(), dst.getSize());
+	if(size == 0){
+		return;
+	}
+	copy(src, dst, 0, 0, size);
 }
 
 template<IGEBufferUsage U>
