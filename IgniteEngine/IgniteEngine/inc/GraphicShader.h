@@ -20,6 +20,7 @@ private:
 
 public:
 	GraphicShader();
+	GraphicShader(Device& device, const std::string& vertex_shader);
 	GraphicShader(Device& device, const std::string& vertex_shader, const std::string& fragment_shader);
 	GraphicShader(const GraphicShader& shader);
 	GraphicShader(GraphicShader&& shader);
@@ -43,6 +44,7 @@ public:
 	);
 	const IndexBufferInfo& getIndexBufferInfo() const;
 
+	void read(std::string vertex_shader);
 	void read(std::string vertex_shader, std::string fragment_shader);
 };
 

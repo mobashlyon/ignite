@@ -7,6 +7,17 @@ GraphicShader::GraphicShader() :
 
 GraphicShader::GraphicShader(
 	Device& device,
+	const std::string& vertex_shader
+) : 
+	Shader::Shader(device)
+{
+	read(
+		vertex_shader
+	);
+}
+
+GraphicShader::GraphicShader(
+	Device& device,
 	const std::string& vertex_shader,
 	const std::string& fragment_shader
 ) : 
@@ -84,6 +95,12 @@ void GraphicShader::configureIndexBuffer(
 
 const IndexBufferInfo& GraphicShader::getIndexBufferInfo() const {
 	return _index_buffer_info;
+}
+
+void GraphicShader::read(std::string vertex_shader) {
+	createShaderModuleAndStage(
+		vertex_shader, VK_SHADER_STAGE_VERTEX_BIT, shaderc_glsl_vertex_shader
+	);
 }
 
 void GraphicShader::read(std::string vertex_shader, std::string fragment_shader) {

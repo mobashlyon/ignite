@@ -5,6 +5,7 @@
 #include "DepthBuffer.h"
 #include "ComputePipeline.h"
 #include "GraphicsPipeline.h"
+#include "RenderingInfo.h"
 
 class CommandBuffer : public VulkanObject<VkCommandBuffer>
 {
@@ -42,7 +43,9 @@ public:
 		Image& image,
 		DepthBuffer& depth_buffer,
 		VkOffset2D offset,
-		VkExtent2D extent
+		VkExtent2D extent,
+		VkAttachmentLoadOp color_load_op = VK_ATTACHMENT_LOAD_OP_CLEAR,
+		VkAttachmentLoadOp depth_stencil_load_op = VK_ATTACHMENT_LOAD_OP_CLEAR
 	);
 	void beginRendering(
 		VkClearColorValue clear_color,
@@ -56,6 +59,7 @@ public:
 	void bindPipeline(GraphicsPipeline& gp);
 	void bindPipeline(ComputePipeline& cp);
 
+	void setDepthCompareOp(VkCompareOp depth_compare_op);
 	void setViewport(std::vector<VkViewport>& viewport_arr);
 	void setViewport(VkViewport* p_viewport, uint32_t count);
 	void setScissor(std::vector<VkRect2D>& scissor_arr);

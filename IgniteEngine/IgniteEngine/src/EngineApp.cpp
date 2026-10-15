@@ -36,8 +36,8 @@ void EngineApp::init() {
 	//Instance::displayExtensionProperties();
 	//Instance::displayLayers();
 	std::vector<char *> instance_layer = {
-		"VK_LAYER_KHRONOS_validation",
-		"VK_LAYER_KHRONOS_synchronization2"
+		// "VK_LAYER_KHRONOS_validation"
+		// "VK_LAYER_KHRONOS_synchronization2"
 		// "VK_LAYER_LUNARG_crash_diagnostic"
 	};
 	_instance = Instance(instance_layer);

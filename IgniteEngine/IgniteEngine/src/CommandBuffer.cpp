@@ -144,6 +144,10 @@ void CommandBuffer::bindPipeline(ComputePipeline& cp) {
 	bindPipeline(VK_PIPELINE_BIND_POINT_COMPUTE, cp);
 }
 
+void CommandBuffer::setDepthCompareOp(VkCompareOp depth_compare_op){
+	vkCmdSetDepthCompareOp(_command_buffer, depth_compare_op);
+}
+
 void CommandBuffer::setViewport(std::vector<VkViewport>& viewport_arr) {
 	vkCmdSetViewport(
 		_command_buffer,
@@ -295,7 +299,9 @@ void CommandBuffer::beginRendering(
 	Image& image,
 	DepthBuffer& depth_buffer,
 	VkOffset2D offset,
-	VkExtent2D extent
+	VkExtent2D extent,
+	VkAttachmentLoadOp color_load_op,
+	VkAttachmentLoadOp depth_stencil_load_op
 ) {
 	dynamicRenderingPipelineBarrier(
 		image,
@@ -306,7 +312,7 @@ void CommandBuffer::beginRendering(
 	color_attachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO_KHR;
 	color_attachment.imageView = image.getImageView();
 	color_attachment.imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL_KHR;
-	color_attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+	color_attachment.loadOp = color_load_op;
 	color_attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
 	color_attachment.clearValue.color = clear_color;
 
@@ -314,7 +320,7 @@ void CommandBuffer::beginRendering(
 	depth_stencil_attachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO_KHR;
 	depth_stencil_attachment.imageView = depth_buffer.getImageView();
 	depth_stencil_attachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-	depth_stencil_attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+	depth_stencil_attachment.loadOp = depth_stencil_load_op;
 	depth_stencil_attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
 	depth_stencil_attachment.clearValue.color.float32[0] = 0.0f;
 	depth_stencil_attachment.clearValue.color.float32[1] = 0.0f;
@@ -327,7 +333,6 @@ void CommandBuffer::beginRendering(
 	rendering_info_khr.sType = VK_STRUCTURE_TYPE_RENDERING_INFO_KHR;
 	rendering_info_khr.pNext = nullptr;
 	rendering_info_khr.flags = 0;
-	//rendering_info_khr.renderArea = graphics_pipeline.getScissors()[0];
 	rendering_info_khr.renderArea.offset = offset;
 	rendering_info_khr.renderArea.extent = extent;
 	rendering_info_khr.layerCount = 1;

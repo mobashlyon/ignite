@@ -50,6 +50,7 @@ set(HEADERS
     inc/EngineApp.h
     inc/EngineEntity.h
     inc/Entity3D.h
+    inc/Fence.h
     inc/GraphicShader.h
     inc/GraphicsPipeline.h
     inc/Hand2D.h
@@ -82,6 +83,7 @@ set(HEADERS
     inc/ReadWriteImageMod.h
     inc/Renderer.h
     inc/RendererDisplayImage.h
+    inc/RenderingInfo.h
     inc/resource.h
     inc/Ressource.h
     inc/Sampler.h
@@ -115,6 +117,7 @@ set(SRC
     src/EngineApp.cpp
     src/EngineEntity.cpp
     src/Entity3D.cpp
+    src/Fence.cpp
     src/GraphicShader.cpp
     src/GraphicsPipeline.cpp
     src/Hand2D.cpp
@@ -143,6 +146,7 @@ set(SRC
     src/ReadWriteImageMod.cpp
     src/Renderer.cpp
     src/RendererDisplayImage.cpp
+    src/RenderingInfo.cpp
     src/Ressource.cpp
     src/Sampler.cpp
     # src/SecondaryMocapHeaderNetwork.cpp
