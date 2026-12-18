@@ -365,12 +365,16 @@ void Pipeline::createDescriptorSetLayout(std::vector<VkDescriptorSetLayoutBindin
 }
 
 void Pipeline::createDescriptorPool() {
+	// update() met en cache un descriptor set par état des ressources : le pool doit pouvoir en
+	// contenir max_sets, et ses tailles doivent donc couvrir max_sets fois chaque binding
+	// (avant : tailles pour un seul set, épuisement du pool toléré seulement par certains pilotes).
+	constexpr uint32_t max_sets = 1000;
 	std::vector<VkDescriptorPoolSize> descriptor_pool_size_arr;
 
 	for (VkDescriptorSetLayoutBinding& dslb : _descriptor_set_layout_bindings) {
 		VkDescriptorPoolSize descriptor_pool_size{};
 		descriptor_pool_size.type = dslb.descriptorType;
-		descriptor_pool_size.descriptorCount = dslb.descriptorCount;
+		descriptor_pool_size.descriptorCount = dslb.descriptorCount * max_sets;
 		descriptor_pool_size_arr.push_back(descriptor_pool_size);
 	}
 
@@ -378,7 +382,7 @@ void Pipeline::createDescriptorPool() {
 	descriptor_pool_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
 	descriptor_pool_info.pNext = nullptr;
 	descriptor_pool_info.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
-	descriptor_pool_info.maxSets = 1000;
+	descriptor_pool_info.maxSets = max_sets;
 	descriptor_pool_info.poolSizeCount = descriptor_pool_size_arr.size();
 	descriptor_pool_info.pPoolSizes = descriptor_pool_size_arr.data();
 
@@ -403,18 +407,19 @@ void Pipeline::allocateDescriptorSet() {
 	descriptor_sets_info.descriptorSetCount = _descriptor_set_layout.size();
 	descriptor_sets_info.pSetLayouts = _descriptor_set_layout.data();
 
-	VkDescriptorSet dst_set{ nullptr };
+	// Un VkDescriptorSet par layout (avant : adresse d'une seule variable, débordement s'il y en avait plusieurs).
+	std::vector<VkDescriptorSet> dst_sets(_descriptor_set_layout.size(), VK_NULL_HANDLE);
 
 	VkResult vk_result = vkAllocateDescriptorSets(
 		_shader->getDevice()->vkObj(),
 		&descriptor_sets_info,
-		&dst_set
+		dst_sets.data()
 	);
 	if (vk_result != VK_SUCCESS) {
 		throw std::runtime_error("Error: failed allocating descriptor sets!");
 	}
 
-	_descriptor_sets_pool.push_back(dst_set);
+	_descriptor_sets_pool.push_back(dst_sets[0]);
 	// _descriptor_sets[0] = _descriptor_sets_pool.back();
 }
 
