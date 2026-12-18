@@ -24,6 +24,10 @@ void CameraScene::start() {
 void CameraScene::update() {
 	EngineEntity::update();
 
+	if (!_is_interactive) {
+		return;
+	}
+
 	SDL_Event* event = DefaultConf::event;
 	glm::vec3 cam_pos = _camera->getPositionLocale();
 	
@@ -107,6 +111,16 @@ void CameraScene::update() {
 
 void CameraScene::close() { 
 	EngineEntity::close();
+}
+
+void CameraScene::setInteractive(bool is_interactive) {
+	_is_interactive = is_interactive;
+	_is_middle_clicked = _was_middle_clicked = false;
+	_is_right_clicked = _was_right_clicked = false;
+}
+
+bool CameraScene::isInteractive() const {
+	return _is_interactive;
 }
 
 void CameraScene::setCamera(Camera* camera) {

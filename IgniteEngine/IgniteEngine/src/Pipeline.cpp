@@ -1,5 +1,7 @@
 #include "Pipeline.h"
 
+#include <algorithm>
+
 Pipeline::Pipeline() :
 	_shader{ nullptr },
 	_descriptor_set_layout{},
@@ -9,7 +11,6 @@ Pipeline::Pipeline() :
 	_pipeline{nullptr}
 {
 	_shared_count = new int32_t(1);
-	_current_buffer_keys = std::string(512, '\0');
 }
 
 Pipeline::Pipeline(Shader& shader) :
@@ -71,8 +72,6 @@ Pipeline& Pipeline::operator=(const Pipeline& pipeline) {
 	_write_descriptor_sets = pipeline._write_descriptor_sets;
 	_name_to_write_desc = pipeline._name_to_write_desc;
 
-	_current_buffer_keys = pipeline._current_buffer_keys;
-	_cbk_cur_i = pipeline._cbk_cur_i;
 	_cbk_to_descriptor_set = pipeline._cbk_to_descriptor_set;
 
 	_push_constants = pipeline._push_constants;
@@ -101,8 +100,6 @@ Pipeline& Pipeline::operator=(Pipeline&& pipeline) {
 	_write_descriptor_sets = std::move(pipeline._write_descriptor_sets);
 	_name_to_write_desc = std::move(pipeline._name_to_write_desc);
 
-	_current_buffer_keys = std::move(pipeline)._current_buffer_keys;
-	_cbk_cur_i = std::move(pipeline)._cbk_cur_i;
 	_cbk_to_descriptor_set = std::move(pipeline)._cbk_to_descriptor_set;
 
 	_push_constants = std::move(pipeline)._push_constants;
@@ -163,13 +160,39 @@ const void* Pipeline::getPushConstants() const {
 	return _push_constants;
 }
 
-void Pipeline::updateBuffersKey(int32_t id) {
-	do {
-		int32_t r = '0' + (id % 10);
-		id = id / 10;
+std::string Pipeline::descriptorStateKey() const {
+	// La clé décrit TOUTES les bindings (pas seulement celles modifiées depuis le dernier update()),
+	// avec des séparateurs : deux états différents ne peuvent pas partager un descriptor set.
+	std::vector<std::pair<int32_t, const std::string*>> bindings;
+	bindings.reserve(_name_to_write_desc.size());
+	for (const auto& name_index : _name_to_write_desc) {
+		bindings.emplace_back(name_index.second, &name_index.first);
+	}
+	std::sort(bindings.begin(), bindings.end());
 
-		_current_buffer_keys[_cbk_cur_i++] = r;
-	} while(id > 0);
+	std::string key;
+	auto append = [&key](uint64_t v) { key += std::to_string(v); key += ','; };
+	for (const auto& [index, name] : bindings) {
+		append(static_cast<uint64_t>(index));
+		const auto buffer_infos = _descriptor_buffer_infos.find(*name);
+		if (buffer_infos != _descriptor_buffer_infos.end()) {
+			for (const VkDescriptorBufferInfo& info : buffer_infos->second) {
+				append(reinterpret_cast<uint64_t>(info.buffer));
+				append(info.offset);
+				append(info.range);
+			}
+		}
+		const auto image_infos = _descriptor_image_infos.find(*name);
+		if (image_infos != _descriptor_image_infos.end()) {
+			for (const VkDescriptorImageInfo& info : image_infos->second) {
+				append(reinterpret_cast<uint64_t>(info.sampler));
+				append(reinterpret_cast<uint64_t>(info.imageView));
+				append(static_cast<uint64_t>(info.imageLayout));
+			}
+		}
+		key += ';';
+	}
+	return key;
 }
 
 VkWriteDescriptorSet& Pipeline::setWriteDescriptorSet(
@@ -206,8 +229,6 @@ void Pipeline::setSamplers(
 		desc_img_info.sampler = s->vkObj();
 		desc_img_info.imageView = nullptr;
 		desc_img_info.imageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-
-		updateBuffersKey(s->getId());
 	}
 
 	write.pBufferInfo = nullptr;
@@ -228,8 +249,6 @@ void Pipeline::setSamplers(
 		desc_img_info.sampler = s->vkObj();
 		desc_img_info.imageView = nullptr;
 		desc_img_info.imageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-
-		updateBuffersKey(s->getId());
 	}
 
 	write.pBufferInfo = nullptr;
@@ -250,8 +269,6 @@ void Pipeline::setTextures2D(
 		desc_img_info.sampler = t->getSampler();
 		desc_img_info.imageView = t->getImageView();
 		desc_img_info.imageLayout = t->getImageLayout();
-
-		updateBuffersKey(t->getRessourceId());
 	}
 
 	write.pBufferInfo = nullptr;
@@ -272,8 +289,6 @@ void Pipeline::setTextures2D(
 		desc_img_info.sampler = t->getSampler();
 		desc_img_info.imageView = t->getImageView();
 		desc_img_info.imageLayout = t->getImageLayout();
-
-		updateBuffersKey(t->getRessourceId());
 	}
 
 	write.pBufferInfo = nullptr;
@@ -294,8 +309,6 @@ void Pipeline::setImages2D(
 		desc_img_info.sampler = nullptr;
 		desc_img_info.imageView = img->getImageView();
 		desc_img_info.imageLayout = img->getImageLayout();
-
-		updateBuffersKey(img->getRessourceId());
 	}
 
 	write.pBufferInfo = nullptr;
@@ -316,8 +329,6 @@ void Pipeline::setImages2D(
 		desc_img_info.sampler = nullptr;
 		desc_img_info.imageView = img->getImageView();
 		desc_img_info.imageLayout = img->getImageLayout();
-
-		updateBuffersKey(img->getRessourceId());
 	}
 
 	write.pBufferInfo = nullptr;
@@ -408,18 +419,16 @@ void Pipeline::allocateDescriptorSet() {
 }
 
 void Pipeline::update() {
-	//if (!_is_changed) {
-	//	return;
-	//}
-
-	if (!_cbk_to_descriptor_set.count(_current_buffer_keys)){
+	const std::string key = descriptorStateKey();
+	auto cached = _cbk_to_descriptor_set.find(key);
+	if (cached == _cbk_to_descriptor_set.end()) {
 		allocateDescriptorSet();
 		VkDescriptorSet desc_set = _descriptor_sets_pool.back();
 
 		for (VkWriteDescriptorSet& write_desc_set : _write_descriptor_sets) {
 			write_desc_set.dstSet = desc_set;
 		}
-		
+
 		vkUpdateDescriptorSets(
 			_shader->getDevice()->vkObj(),
 			_write_descriptor_sets.size(),
@@ -428,15 +437,12 @@ void Pipeline::update() {
 			nullptr
 		);
 
-		_cbk_to_descriptor_set[_current_buffer_keys] = _descriptor_sets_pool.size() - 1;
+		cached = _cbk_to_descriptor_set.emplace(key, static_cast<int32_t>(_descriptor_sets_pool.size()) - 1).first;
 	}
 
-	_descriptor_sets[0] = _descriptor_sets_pool[_cbk_to_descriptor_set[_current_buffer_keys]];
+	_descriptor_sets[0] = _descriptor_sets_pool[cached->second];
 
 	_is_changed = false;
-
-	std::memset(_current_buffer_keys.data(), 0, 512 * sizeof(char));
-	_cbk_cur_i = 0;
 }
 
 void Pipeline::reset() {

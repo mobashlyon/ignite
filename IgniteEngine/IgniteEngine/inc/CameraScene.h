@@ -18,6 +18,9 @@ private:
 	glm::vec2 _right_prev_mouse{};
 	glm::mat4 _mvp{};
 
+	// Si false, la caméra ignore souris et molette (caméra de mesure fixe).
+	bool _is_interactive{true};
+
 public:
 	CameraScene();
 
@@ -27,6 +30,8 @@ public:
 	void close();
 
 	void setCamera(Camera* camera);
+	void setInteractive(bool is_interactive);
+	bool isInteractive() const;
 	const Camera& camera() const;
 	Camera& camera();
 	glm::mat4 getProjection();
