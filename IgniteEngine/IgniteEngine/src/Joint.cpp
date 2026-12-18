@@ -11,7 +11,7 @@ Entity3D* Joint::clone() const {
 
 	for (Entity3D* child : this->_children) {
 		Joint* child_j = reinterpret_cast<Joint*>(child);
-		j->addChild(child_j->clone());
+		j->addOwnedChild(child_j->clone());
 	}
 
 	return j;
@@ -22,7 +22,7 @@ Joint& Joint::operator=(const Joint& j) {
 
 	for (Entity3D* child : j._children) {
 		Joint* child_j = reinterpret_cast<Joint*>(child);
-		this->addChild(child_j->clone());
+		this->addOwnedChild(child_j->clone());
 	}
 
 	return *this;

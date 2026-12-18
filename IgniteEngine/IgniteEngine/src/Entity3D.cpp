@@ -80,8 +80,18 @@ Entity3D::Entity3D() :
 	;
 }
 
+Entity3D::Entity3D(const Entity3D& e) :
+	Entity3D()
+{
+	// Mêmes champs que l'ancienne copie implicite, sauf la possession des enfants.
+	copyAttributes(e);
+	_alignment_matrix = e._alignment_matrix;
+	_transform_world = e._transform_world;
+	_children = e._children;
+}
+
 Entity3D::~Entity3D() {
-	for (Entity3D* child : _children) {
+	for (Entity3D* child : _owned_children) {
 		delete child;
 	}
 }
@@ -90,7 +100,7 @@ Entity3D& Entity3D::operator=(const Entity3D& e) {
 	copyAttributes(e);
 
 	for (Entity3D* child : e._children) {
-		this->addChild(child->clone());
+		this->addOwnedChild(child->clone());
 	}
 
 	return *this;
@@ -125,6 +135,11 @@ const std::vector<Entity3D*>& Entity3D::getChildren() const {
 void Entity3D::addChild(Entity3D* child) {
 	_children.push_back(child);
 	child->setParent(this);
+}
+
+void Entity3D::addOwnedChild(Entity3D* child) {
+	addChild(child);
+	_owned_children.push_back(child);
 }
 
 void Entity3D::setPositionAbsolute(float x, float y, float z) {

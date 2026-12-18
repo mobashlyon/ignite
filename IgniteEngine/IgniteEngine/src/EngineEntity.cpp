@@ -28,7 +28,7 @@ EngineEntity& EngineEntity::operator=(const EngineEntity& e) {
 }
 
 int32_t EngineEntity::getNbShared() {
-	return *_nb_shared;
+	return _nb_shared ? *_nb_shared : 0; // 0 : déjà détruite
 }
 
 void EngineEntity::init() { ; }
@@ -51,6 +51,7 @@ void EngineEntity::destroy() {
 		return;
 	}
 	delete _nb_shared;
+	_nb_shared = nullptr; // destroy() peut être appelée avant le destructeur
 }
 
 void EngineEntity::clean() {

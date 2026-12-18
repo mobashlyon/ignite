@@ -164,6 +164,7 @@ void Window::destroy() {
 
 	//glfwDestroyWindow(_window);
 	SDL_DestroyWindow(_window);
+	_window = nullptr; // destroy() peut être appelée avant le destructeur
 }
 
 void Window::clean() {

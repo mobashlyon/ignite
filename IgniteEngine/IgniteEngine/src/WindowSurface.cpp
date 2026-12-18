@@ -41,6 +41,10 @@ void WindowSurface::init() {
 }
 
 void WindowSurface::close() {
+	// Libère la surface et la fenêtre SDL pendant la fermeture du moteur, avant SDL_Quit() :
+	// dans le destructeur, la connexion à l'écran est déjà fermée (plantage du pilote).
+	// La swapchain qui utilise cette surface doit avoir été détruite avant.
+	clean();
 	Window::close();
 }
 
@@ -108,6 +112,7 @@ void WindowSurface::destroy() {
 		return;
 	}
 	vkDestroySurfaceKHR(_instance->vkObj(), _surface, nullptr);
+	_surface = VK_NULL_HANDLE; // destroy() peut être appelée avant le destructeur
 }
 
 void WindowSurface::clean() {

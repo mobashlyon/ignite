@@ -290,6 +290,7 @@ void Swapchain::destroy() {
 		return;
 	}
 	delete _nb_shared;
+	_nb_shared = nullptr; // destroy() peut être appelée avant le destructeur
 
 	destroySwapchain();
 }

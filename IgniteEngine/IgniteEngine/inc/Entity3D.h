@@ -36,12 +36,19 @@ protected:
 	glm::mat4 _transform_world;
 
 	Entity3D* _parent;
+	// Tous les enfants. La plupart ne sont pas possédés : ils pointent dans un conteneur
+	// (articulations d'un squelette, sphères de debug...).
 	std::vector<Entity3D*> _children;
+	// Enfants créés par clone() (copie d'une entité) : les seuls détruits avec l'entité.
+	std::vector<Entity3D*> _owned_children;
 
 public:
 
 	Entity3D();
-	~Entity3D();
+	// Copie des attributs et des liens vers les enfants, sans en prendre possession
+	// (avant : copie implicite de _children, puis double libération à la destruction).
+	Entity3D(const Entity3D& e);
+	virtual ~Entity3D();
 
 	virtual Entity3D* clone() const = 0;
 	virtual Entity3D& operator=(const Entity3D& e);
@@ -52,7 +59,10 @@ public:
 	std::vector<Entity3D*>& getChildren();
 	const std::vector<Entity3D*>& getChildren() const;
 
+	// Ajoute un enfant sans en prendre possession.
 	void addChild(Entity3D* child);
+	// Ajoute un enfant alloué par new (en général par clone()), détruit avec cette entité.
+	void addOwnedChild(Entity3D* child);
 
 	// Position Absolute
 	void setPositionAbsoluteUpdateChildren(float x, float y, float z);

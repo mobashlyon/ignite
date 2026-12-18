@@ -22,7 +22,7 @@ Entity3D* Object3D::clone() const {
 
 	for (Entity3D* child : this->_children) {
 		Joint* child_o = reinterpret_cast<Joint*>(child);
-		o->addChild(child_o->clone());
+		o->addOwnedChild(child_o->clone());
 	}
 
 	return o;
@@ -33,7 +33,7 @@ Object3D& Object3D::operator=(const Object3D& o) {
 
 	for (Entity3D* child : this->_children) {
 		Object3D* child_o = reinterpret_cast<Object3D*>(child);
-		this->addChild(child_o->clone());
+		this->addOwnedChild(child_o->clone());
 	}
 
 	return *this;

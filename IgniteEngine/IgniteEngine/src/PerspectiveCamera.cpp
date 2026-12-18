@@ -17,7 +17,7 @@ Entity3D* PerspectiveCamera::clone() const {
 
 	for (Entity3D* child : this->_children) {
 		PerspectiveCamera* child_pc = reinterpret_cast<PerspectiveCamera*>(child);
-		pc->addChild(child_pc->clone());
+		pc->addOwnedChild(child_pc->clone());
 	}
 
 	return pc;
@@ -28,7 +28,7 @@ PerspectiveCamera& PerspectiveCamera::operator=(const PerspectiveCamera& pc) {
 
 	for (Entity3D* child : pc._children) {
 		PerspectiveCamera* child_pc = reinterpret_cast<PerspectiveCamera*>(child);
-		addChild(child_pc->clone());
+		addOwnedChild(child_pc->clone());
 	}
 
 	return *this;
